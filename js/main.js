@@ -2,6 +2,13 @@
   "use strict";
 
   const config = window.PORTFOLIO_CONFIG || {};
+  const prefersReducedMotion = window.matchMedia(
+    "(prefers-reduced-motion: reduce)"
+  ).matches;
+
+  if (!prefersReducedMotion) {
+    document.documentElement.classList.add("motion-ready");
+  }
 
   function getWhatsAppDigits() {
     const raw =
@@ -137,6 +144,56 @@
     );
 
     sections.forEach((section) => observer.observe(section));
+  }
+
+  function initScrollReveals() {
+    if (prefersReducedMotion || !("IntersectionObserver" in window)) return;
+
+    const targets = document.querySelectorAll(
+      [
+        ".about-portrait-stage",
+        ".about-content",
+        ".experience-stage .flow-left-col",
+        ".experience-stage .timeline-item",
+        ".services-stage .flow-left-col",
+        ".services-stage .service-item",
+        ".contact-stage .flow-left-col",
+        ".contact-stage .contact-form-card",
+        ".site-footer .footer-grid > div",
+        ".site-footer .footer-disclaimer"
+      ].join(",")
+    );
+
+    if (!targets.length) return;
+
+    targets.forEach((target) => {
+      target.classList.add("reveal");
+      if (target.matches(".about-portrait-stage")) {
+        target.classList.add("reveal-from-left");
+      } else if (target.matches(".contact-form-card")) {
+        target.classList.add("reveal-from-right");
+      } else {
+        target.classList.add("reveal-from-bottom");
+      }
+    });
+
+    document.documentElement.classList.add("reveal-enabled");
+
+    const observer = new IntersectionObserver(
+      (entries, currentObserver) => {
+        entries.forEach((entry) => {
+          if (!entry.isIntersecting) return;
+          entry.target.classList.add("is-visible");
+          currentObserver.unobserve(entry.target);
+        });
+      },
+      {
+        rootMargin: "0px 0px -40px 0px",
+        threshold: 0.12
+      }
+    );
+
+    targets.forEach((target) => observer.observe(target));
   }
 
   function initEnquiryForm() {
@@ -414,12 +471,211 @@
     }
   }
 
+  const SERVICE_DOCUMENT_EXAMPLES = {
+    "01": {
+      num: "Document 01",
+      title: "Property Registration Assistance",
+      docName: "Example: Index-II / Registration Record Summary",
+      exampleText:
+        "OFFICE OF THE SUB-REGISTRAR, [TALUKA / CITY]\n" +
+        "Document Type: Sale Deed / Conveyance Instrument\n" +
+        "Registration No.: [Reg. No. / Year]   |   Date: [DD/MM/YYYY]\n\n" +
+        "1. Executant (Seller): [Seller Full Name], residing at [Address]\n" +
+        "2. Claimant (Buyer): [Buyer Full Name], residing at [Address]\n" +
+        "3. Property Particulars: [Flat / Plot No., Survey / CTS No., Village / Ward, Area in sq. mtrs.]\n" +
+        "4. Consideration Amount: Rs. [Declared Value]   |   Market Value: Rs. [Ready Reckoner Value]\n" +
+        "5. Stamp Duty Paid: Rs. [Amount] (e-SBTR / Challan Ref: [GRN No.])\n" +
+        "6. Registration Fee Receipt: Rs. [Fee Amount]   |   Pages Endorsed: [Count]"
+    },
+    "02": {
+      num: "Document 02",
+      title: "Sale Deed Documentation",
+      docName: "Example: Deed of Absolute Sale Clause Extract",
+      exampleText:
+        "DEED OF ABSOLUTE SALE\n\n" +
+        "THIS DEED OF ABSOLUTE SALE is made and executed at [City] on this [Day] day of [Month, Year] BETWEEN [Vendor / Seller Full Name], hereinafter referred to as the 'VENDOR' of the ONE PART, AND [Purchaser / Buyer Full Name], hereinafter referred to as the 'PURCHASER' of the OTHER PART.\n\n" +
+        "WHEREAS the Vendor is the sole and absolute owner seized and possessed of [Residential Flat / Plot Description] bearing [Survey / CTS / House No.], admeasuring [Area], situated at [Locality, City].\n\n" +
+        "NOW THIS DEED WITNESSETH that in consideration of the sum of Rs. [Consideration Amount] paid by the Purchaser via [Bank Transfer / DD Reference], the Vendor doth hereby sell, convey, transfer, and assign unto the Purchaser forever all rights, title, and interest free from all encumbrances.\n\n" +
+        "SCHEDULE OF PROPERTY: Bounded on the North by [Boundary], South by [Boundary], East by [Boundary], West by [Boundary]."
+    },
+    "03": {
+      num: "Document 03",
+      title: "Property Document Preparation",
+      docName: "Example: Draft Instrument & Covenant Format",
+      exampleText:
+        "AGREEMENT FOR SALE (DRAFT SPECIMEN)\n\n" +
+        "Parties Verified: Seller KYC ([PAN / Aadhaar Ref.]) & Purchaser KYC ([PAN / Aadhaar Ref.])\n\n" +
+        "Clause 1 — Property Identification: Unit [No.], Floor [No.], Building/Project [Name], CTS/Survey No. [Number], Carpet Area [Sq. Ft. / Sq. Mtrs.].\n" +
+        "Clause 2 — Consideration & Mode: Total agreed consideration Rs. [Amount]; earnest tranche Rs. [Amount] vide [UTR / Cheque No.]; balance payable at execution.\n" +
+        "Clause 3 — Title Assurance & Possession: Vendor covenants marketable title, settled municipal taxes/society dues up to [Date], and peaceful possession delivery upon registration.\n" +
+        "Enclosures Indexed: [1] Draft Instrument Print, [2] Stamp Duty Receipt, [3] Property Tax & Society NOC, [4] Floor Plan / Area Extract."
+    },
+    "04": {
+      num: "Document 04",
+      title: "NGDRS Portal Assistance",
+      docName: "Example: NGDRS Pre-Registration Data Entry Sheet",
+      exampleText:
+        "NGDRS PRE-REGISTRATION SUMMARY SHEET\n\n" +
+        "State / District / SRO: [State] -> [District] -> [Sub-Registrar Office Name]\n" +
+        "Token ID: [NGDRS-YYYY-XXXXXXX]   |   Status: Entry Verified\n\n" +
+        "Article Selected: Sale / Conveyance (Major Head [Code])\n" +
+        "Valuation Entered: Ward / Village [Name], Property Type [Residential / Land], Area [Measurement]\n" +
+        "Estimated Duty Computed: Stamp Duty Rs. [Amount] | Registration Fee Rs. [Amount]\n" +
+        "Party Summary: [Seller Name] (Executant), [Buyer Name] (Claimant), [2 Witnesses Entered]\n" +
+        "Payment Mode Attached: [e-Challan / GRAS / e-SBTR Reference No.]"
+    },
+    "05": {
+      num: "Document 05",
+      title: "Stamp Duty Calculation Assistance",
+      docName: "Example: Stamp Duty & Registration Fee Assessment",
+      exampleText:
+        "STAMP DUTY & REGISTRATION FEE WORKSHEET\n\n" +
+        "Property Location: [Zone / Ward / Municipal Corporation]\n" +
+        "1. Built-up / Carpet Area: [Area] sq. mtrs.\n" +
+        "2. Government Ready Reckoner / Circle Rate Value: Rs. [Calculated Value]\n" +
+        "3. Agreement / Declared Consideration: Rs. [Agreement Value]\n" +
+        "4. Assessable Value (Higher of 2 & 3): Rs. [Higher Value]\n" +
+        "5. Applicable Stamp Duty Rate: [X]% (Base Duty + Applicable Metro/Local Cess)\n" +
+        "   -> Estimated Stamp Duty: Rs. [Calculated Duty]\n" +
+        "6. Statutory Registration Fee: Rs. [Fee Amount] (Subject to state cap)\n" +
+        "7. Document Handling / Scanning Charges: Rs. [Approx. Charges]\n" +
+        "Total Statutory Outlay Estimate: Rs. [Total Amount]"
+    },
+    "06": {
+      num: "Document 06",
+      title: "Registration Appointment Assistance",
+      docName: "Example: Sub-Registrar Appointment Slot & Desk Checklist",
+      exampleText:
+        "APPOINTMENT CONFIRMATION & EXECUTION CHECKLIST\n\n" +
+        "Token No.: [APT-XXXXXX]   |   Jurisdiction: [SRO Office Name & Address]\n" +
+        "Confirmed Slot: [Day, DD Month YYYY] between [HH:MM AM] and [HH:MM AM]\n\n" +
+        "Required Originals at Counter:\n" +
+        "- Printed Deed / Instrument executed on valid Stamp Paper or e-SBTR attachment\n" +
+        "- Original Payment Challans (Stamp Duty & Registration Fee receipts)\n" +
+        "- Original Photo IDs & PAN Cards of Seller, Buyer, and Two Adult Witnesses\n" +
+        "- Prior Original Title Deeds / 7-12 Extract / Property Tax Receipt / Society NOC\n" +
+        "Desk Note: Report 20 minutes before slot for biometric capture & photo verification."
+    },
+    "07": {
+      num: "Document 07",
+      title: "Property Documentation Support",
+      docName: "Example: Title Chain & Witness Particulars Record",
+      exampleText:
+        "TITLE CHAIN & WITNESS VERIFICATION SHEET\n\n" +
+        "Subject Property: [Flat / Plot No., Survey No., Village / Sector, City]\n\n" +
+        "Title Continuity Chronology:\n" +
+        "- Prior Registered Deed [No. / Year] -> Previous Owner: [Name]\n" +
+        "- Revenue / Municipal Extract: [7/12 / Property Card / Khata Ref. No.]\n" +
+        "- Encumbrance Certificate (EC) Reviewed: [From Year] to [Present Year] — [Nil Encumbrance]\n\n" +
+        "Witness Particulars for Execution:\n" +
+        "- Witness 1: [Full Name], Age [XX], ID [PAN / Aadhaar Last 4 Digits], Residing at [City]\n" +
+        "- Witness 2: [Full Name], Age [XX], ID [PAN / Aadhaar Last 4 Digits], Residing at [City]"
+    },
+    "08": {
+      num: "Document 08",
+      title: "Online and Offline Registration Assistance",
+      docName: "Example: Digital-to-Desk Execution Slip",
+      exampleText:
+        "INTEGRATED ONLINE & OFFICE EXECUTION RECORD\n\n" +
+        "Stage A — Online Portal Record:\n" +
+        "- NGDRS / State Registration Token: [Token No.]\n" +
+        "- Pre-Draft XML / PDF Uploaded: [Yes — Draft Approved]\n" +
+        "- Stamp Challan Defaced & Linked: [Challan Ref. No.]\n\n" +
+        "Stage B — In-Person SRO Execution Endorsement:\n" +
+        "- Presentation Serial No.: [Serial / Year]   |   Biometric Thumb & Photo Captured: [All Parties]\n" +
+        "- Document Execution Admitted by: [Vendor / Seller & Witnesses]\n" +
+        "- Collection Receipt Issued for Final Registered Deed & Index-II Copy."
+    }
+  };
+
+  function initServicePaperPanel() {
+    const cards = Array.from(document.querySelectorAll(".service-item[data-service-id]"));
+    const modal = document.getElementById("service-paper-modal");
+    const closeBtn = document.getElementById("paper-close-btn");
+    const docNumEl = document.getElementById("paper-doc-num");
+    const docTitleEl = document.getElementById("paper-doc-title");
+    const docSubtitleEl = document.getElementById("paper-doc-subtitle");
+    const docBodyEl = document.getElementById("paper-doc-body");
+
+    if (
+      !cards.length ||
+      !modal ||
+      !closeBtn ||
+      !docNumEl ||
+      !docTitleEl ||
+      !docSubtitleEl ||
+      !docBodyEl
+    ) {
+      return;
+    }
+
+    let lastTriggerEl = null;
+
+    const closeModal = () => {
+      modal.classList.remove("is-open");
+      modal.hidden = true;
+      document.body.style.overflow = "";
+      if (lastTriggerEl && typeof lastTriggerEl.focus === "function") {
+        lastTriggerEl.focus();
+      }
+      lastTriggerEl = null;
+    };
+
+    const openModal = (serviceId, triggerEl) => {
+      const entry = SERVICE_DOCUMENT_EXAMPLES[serviceId];
+      if (!entry) return;
+
+      lastTriggerEl = triggerEl || null;
+      docNumEl.textContent = entry.num;
+      docTitleEl.textContent = entry.title;
+      docSubtitleEl.textContent = entry.docName;
+      docBodyEl.textContent = entry.exampleText;
+
+      modal.hidden = false;
+      document.body.style.overflow = "hidden";
+      window.requestAnimationFrame(() => {
+        modal.classList.add("is-open");
+      });
+      closeBtn.focus();
+    };
+
+    cards.forEach((card) => {
+      card.addEventListener("click", () => {
+        openModal(card.getAttribute("data-service-id"), card);
+      });
+
+      card.addEventListener("keydown", (event) => {
+        if (event.key === "Enter" || event.key === " ") {
+          event.preventDefault();
+          openModal(card.getAttribute("data-service-id"), card);
+        }
+      });
+    });
+
+    closeBtn.addEventListener("click", closeModal);
+
+    modal.addEventListener("click", (event) => {
+      if (event.target === modal) {
+        closeModal();
+      }
+    });
+
+    document.addEventListener("keydown", (event) => {
+      if (event.key === "Escape" && !modal.hidden) {
+        closeModal();
+      }
+    });
+  }
+
+  initScrollReveals();
+
   document.addEventListener("DOMContentLoaded", () => {
     applyConfigOverrides();
     initStickyHeader();
     initMobileMenu();
     initActiveNavTracking();
     initAboutScrollTransition();
+    initServicePaperPanel();
     initEnquiryForm();
   });
 })();
